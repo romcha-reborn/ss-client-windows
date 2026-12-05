@@ -4,6 +4,7 @@ using Shadowsocks.Properties;
 using System;
 using System.Collections.Generic;
 using System.Drawing;
+using System.IO;
 using System.Linq;
 using System.Windows.Forms;
 
@@ -18,6 +19,13 @@ namespace Shadowsocks.View
         private int _lastSelectedIndex = -1;
 
         private bool isChange = false;
+
+        // пресеты плагинов: 0 — нет, 1..3 — известные, 4 — свой файл
+        private const int PluginPresetNone = 0;
+        private const int PluginPresetCustom = 4;
+        private static readonly string[] PluginPresetFiles = { null, "ck-client.exe", "v2ray-plugin.exe", "xray-plugin.exe", null };
+        private bool _pluginComboUpdating;
+        private string _pluginValue = string.Empty;
 
         private class EncryptionMethod
         {
@@ -67,7 +75,7 @@ namespace Shadowsocks.View
                 if (!success)
                 {
                     string defaultMethod = Server.DefaultMethod;
-                    MessageBox.Show(I18N.GetString("Encryption method {0} not exist, will replace with {1}", name, defaultMethod), I18N.GetString("Shadowsocks"));
+                    MessageBox.Show(I18N.GetString("Encryption method {0} not exist, will replace with {1}", name, defaultMethod), I18N.GetString("SS-Client"));
                     return methodByName[defaultMethod];
                 }
                 return method;
@@ -94,6 +102,7 @@ namespace Shadowsocks.View
             PerformLayout();
 
             UpdateTexts();
+            InitializePluginSelector();
             SetupValueChangedListeners();
             Icon = Icon.FromHandle(Resources.ssw128.GetHicon());
 
@@ -115,7 +124,8 @@ namespace Shadowsocks.View
             ProxyPortTextBox.TextChanged += ConfigValueChanged;
             PasswordTextBox.TextChanged += ConfigValueChanged;
             EncryptionSelect.SelectedIndexChanged += ConfigValueChanged;
-            PluginTextBox.TextChanged += ConfigValueChanged;
+            PluginComboBox.TextChanged += PluginComboBox_TextChanged;
+            PluginComboBox.SelectedIndexChanged += PluginComboBox_SelectedIndexChanged;
             PluginArgumentsTextBox.TextChanged += ConfigValueChanged;
             PluginOptionsTextBox.TextChanged += ConfigValueChanged;
             RemarksTextBox.TextChanged += ConfigValueChanged;
@@ -182,7 +192,7 @@ namespace Shadowsocks.View
                     server_port = addressPort.Value,
                     password = serverPassword,
                     method = ((EncryptionMethod)EncryptionSelect.SelectedItem).name,
-                    plugin = PluginTextBox.Text,
+                    plugin = GetPluginValue(),
                     plugin_opts = PluginOptionsTextBox.Text,
                     plugin_args = PluginArgumentsTextBox.Text,
                     remarks = RemarksTextBox.Text,
@@ -384,7 +394,7 @@ namespace Shadowsocks.View
             ServerPortTextBox.Text = server.server_port.ToString();
             PasswordTextBox.Text = server.password;
             EncryptionSelect.SelectedItem = EncryptionMethod.GetMethod(server.method ?? Server.DefaultMethod);
-            PluginTextBox.Text = server.plugin;
+            SetPluginValue(server.plugin);
             PluginOptionsTextBox.Text = server.plugin_opts;
             PluginArgumentsTextBox.Text = server.plugin_args;
 
@@ -618,5 +628,142 @@ namespace Shadowsocks.View
         {
 
         }
+
+        #region Plugin selector
+
+        private void InitializePluginSelector()
+        {
+            _pluginComboUpdating = true;
+            PluginComboBox.Items.Clear();
+            PluginComboBox.Items.Add(I18N.GetString("None"));
+            PluginComboBox.Items.Add("Cloak (ck-client.exe)");
+            PluginComboBox.Items.Add("v2ray (v2ray-plugin.exe)");
+            PluginComboBox.Items.Add("Xray (xray-plugin.exe)");
+            PluginComboBox.Items.Add(I18N.GetString("Other file..."));
+            PluginComboBox.SelectedIndex = PluginPresetNone;
+            _pluginComboUpdating = false;
+
+            toolTip1.SetToolTip(PluginComboBox, I18N.GetString("Pick a plugin from the list or choose its file"));
+        }
+
+        /// <summary>Показывает в поле текущее значение плагина и подсвечивает подходящий пресет.</summary>
+        private void SetPluginValue(string plugin)
+        {
+            _pluginValue = plugin ?? string.Empty;
+            _pluginComboUpdating = true;
+            PluginComboBox.SelectedIndex = DetectPluginPreset(_pluginValue);
+            // пустое значение показываем как пункт «Нет», иначе поле выглядит незаполненным
+            PluginComboBox.Text = string.IsNullOrEmpty(_pluginValue)
+                ? I18N.GetString("None")
+                : _pluginValue;
+            _pluginComboUpdating = false;
+        }
+
+        /// <summary>Текст из поля обратно в значение плагина: пункт «Нет» — это пустая строка.</summary>
+        private string GetPluginValue()
+        {
+            string text = PluginComboBox.Text;
+            if (string.Equals(text, I18N.GetString("None"), StringComparison.Ordinal))
+            {
+                return string.Empty;
+            }
+            return text;
+        }
+
+        private static int DetectPluginPreset(string plugin)
+        {
+            if (string.IsNullOrWhiteSpace(plugin))
+            {
+                return PluginPresetNone;
+            }
+            string name = Path.GetFileName(plugin).ToLowerInvariant();
+            if (name.Contains("ck-client"))
+            {
+                return 1;
+            }
+            if (name.Contains("v2ray"))
+            {
+                return 2;
+            }
+            if (name.Contains("xray"))
+            {
+                return 3;
+            }
+            return PluginPresetCustom;
+        }
+
+        private void PluginComboBox_TextChanged(object sender, EventArgs e)
+        {
+            if (_pluginComboUpdating)
+            {
+                return;
+            }
+            _pluginValue = PluginComboBox.Text;
+            ConfigValueChanged(sender, e);
+        }
+
+        private void PluginComboBox_SelectedIndexChanged(object sender, EventArgs e)
+        {
+            if (_pluginComboUpdating)
+            {
+                return;
+            }
+
+            switch (PluginComboBox.SelectedIndex)
+            {
+                case PluginPresetNone:
+                    SetPluginValue(string.Empty);
+                    break;
+                case PluginPresetCustom:
+                    {
+                        string picked = PickPluginFile(null);
+                        SetPluginValue(string.IsNullOrEmpty(picked) ? _pluginValue : picked);
+                        break;
+                    }
+                default:
+                    // известный плагин: предлагаем файл с ожидаемым именем, при отмене оставляем это имя
+                    SetPluginValue(PickPluginFile(PluginPresetFiles[PluginComboBox.SelectedIndex]));
+                    break;
+            }
+        }
+
+        /// <summary>
+        /// Открывает выбор файла плагина. При отмене возвращает defaultExe (для пресета)
+        /// или пустую строку (для «свой файл»), чтобы не затирать уже введённое значение.
+        /// </summary>
+        private string PickPluginFile(string defaultExe)
+        {
+            using (var dialog = new OpenFileDialog())
+            {
+                dialog.Title = I18N.GetString("Choose plugin program");
+                dialog.Filter = I18N.GetString("Programs") + " (*.exe)|*.exe|" + I18N.GetString("All files") + " (*.*)|*.*";
+                dialog.InitialDirectory = Application.StartupPath;
+                dialog.CheckFileExists = false;
+                if (!string.IsNullOrEmpty(defaultExe))
+                {
+                    dialog.FileName = defaultExe;
+                }
+                else if (!string.IsNullOrWhiteSpace(_pluginValue))
+                {
+                    dialog.FileName = _pluginValue;
+                }
+
+                if (dialog.ShowDialog(this) != DialogResult.OK)
+                {
+                    return defaultExe ?? string.Empty;
+                }
+
+                string full = Path.GetFullPath(dialog.FileName);
+                // файл рядом с программой храним без пути — пакет остаётся переносимым
+                if (string.Equals(Path.GetDirectoryName(full), Path.GetFullPath(Application.StartupPath),
+                    StringComparison.OrdinalIgnoreCase))
+                {
+                    return Path.GetFileName(full);
+                }
+                return full;
+            }
+        }
+
+        #endregion
     }
 }

@@ -41,6 +41,7 @@ namespace Shadowsocks.View
         private MenuItem SeperatorItem;
         private MenuItem ConfigItem;
         private MenuItem ServersItem;
+        private MenuItem HelpAdminItem;
         private MenuItem globalModeItem;
         private MenuItem PACModeItem;
         private MenuItem localPACItem;
@@ -146,7 +147,7 @@ namespace Shadowsocks.View
                 serverInfo = config.GetCurrentServer().ToString();
             }
             // show more info by hacking the P/Invoke declaration for NOTIFYICONDATA inside Windows Forms
-            string text = I18N.GetString("Shadowsocks") + " " + UpdateChecker.Version + "\n" +
+            string text = I18N.GetString("SS-Client") + " " + UpdateChecker.Version + "\n" +
                           (enabled ?
                               I18N.GetString("System Proxy On: ") + (global ? I18N.GetString("Global") : I18N.GetString("PAC")) :
                               I18N.GetString("Running: Port {0}", config.localPort))  // this feedback is very important because they need to know Shadowsocks is running
@@ -256,51 +257,59 @@ namespace Shadowsocks.View
 
         private void LoadMenu()
         {
+            // режим прокси — плоский список в корне меню, без вложенного подменю
+            this.disableItem = CreateMenuItem("Disable", new EventHandler(this.EnableItem_Click));
+            this.PACModeItem = CreateMenuItem("PAC", new EventHandler(this.PACModeItem_Click));
+            this.globalModeItem = CreateMenuItem("Global", new EventHandler(this.GlobalModeItem_Click));
+            this.disableItem.RadioCheck = true;
+            this.PACModeItem.RadioCheck = true;
+            this.globalModeItem.RadioCheck = true;
+
             this.contextMenu1 = new ContextMenu(new MenuItem[] {
-                CreateMenuGroup("System Proxy", new MenuItem[] {
-                    this.disableItem = CreateMenuItem("Disable", new EventHandler(this.EnableItem_Click)),
-                    this.PACModeItem = CreateMenuItem("PAC", new EventHandler(this.PACModeItem_Click)),
-                    this.globalModeItem = CreateMenuItem("Global", new EventHandler(this.GlobalModeItem_Click))
-                }),
+                this.disableItem,
+                this.PACModeItem,
+                this.globalModeItem,
+                new MenuItem("-"),
                 this.ServersItem = CreateMenuGroup("Servers", new MenuItem[] {
                     this.SeperatorItem = new MenuItem("-"),
                     this.ConfigItem = CreateMenuItem("Edit Servers...", new EventHandler(this.Config_Click)),
                     new MenuItem("-"),
                     CreateMenuItem("Share Server Config...", new EventHandler(this.QRCodeItem_Click)),
-                    CreateMenuItem("Scan QRCode from Screen...", new EventHandler(this.ScanQRCodeItem_Click)),
-                    CreateMenuItem("Import URL from Clipboard...", new EventHandler(this.ImportURLItem_Click))
                 }),
-                CreateMenuGroup("PAC ", new MenuItem[] {
-                    this.localPACItem = CreateMenuItem("Local PAC", new EventHandler(this.LocalPACItem_Click)),
-                    this.onlinePACItem = CreateMenuItem("Online PAC", new EventHandler(this.OnlinePACItem_Click)),
-                    new MenuItem("-"),
-                    this.editLocalPACItem = CreateMenuItem("Edit Local PAC File...", new EventHandler(this.EditPACFileItem_Click)),
-                    this.updateFromGeositeItem = CreateMenuItem("Update Local PAC from Geosite", new EventHandler(this.UpdatePACFromGeositeItem_Click)),
-                    this.editGFWUserRuleItem = CreateMenuItem("Edit User Rule for Geosite...", new EventHandler(this.EditUserRuleFileForGeositeItem_Click)),
-                    this.secureLocalPacUrlToggleItem = CreateMenuItem("Secure Local PAC", new EventHandler(this.SecureLocalPacUrlToggleItem_Click)),
-                    this.regenerateLocalPacOnUpdateItem = CreateMenuItem("Regenerate local PAC on version update", new EventHandler(this.RegenerateLocalPacOnUpdateItem_Click)),
-                    CreateMenuItem("Copy Local PAC URL", new EventHandler(this.CopyLocalPacUrlItem_Click)),
-                    this.editOnlinePACItem = CreateMenuItem("Edit Online PAC URL...", new EventHandler(this.UpdateOnlinePACURLItem_Click)),
-                }),
-                this.proxyItem = CreateMenuItem("Forward Proxy...", new EventHandler(this.proxyItem_Click)),
-                this.onlineConfigItem = CreateMenuItem("Online Config...", new EventHandler(this.OnlineConfig_Click)),
+                CreateMenuItem("Import Configuration (QR / Clipboard)", new EventHandler(this.ImportConfigurationItem_Click)),
                 new MenuItem("-"),
                 this.AutoStartupItem = CreateMenuItem("Start on Boot", new EventHandler(this.AutoStartupItem_Click)),
-                this.ProtocolHandlerItem = CreateMenuItem("Associate ss:// Links", new EventHandler(this.ProtocolHandlerItem_Click)),
-                this.ShareOverLANItem = CreateMenuItem("Allow other Devices to connect", new EventHandler(this.ShareOverLANItem_Click)),
-                new MenuItem("-"),
-                this.hotKeyItem = CreateMenuItem("Edit Hotkeys...", new EventHandler(this.hotKeyItem_Click)),
-                CreateMenuGroup("Help", new MenuItem[] {
+                this.HelpAdminItem = CreateMenuGroup("Help and Administration", new MenuItem[] {
                     CreateMenuItem("Show Logs...", new EventHandler(this.ShowLogItem_Click)),
                     this.VerboseLoggingToggleItem = CreateMenuItem( "Verbose Logging", new EventHandler(this.VerboseLoggingToggleItem_Click) ),
                     this.ShowPluginOutputToggleItem = CreateMenuItem("Show Plugin Output", new EventHandler(this.ShowPluginOutputToggleItem_Click)),
-                    this.WriteI18NFileItem = CreateMenuItem("Write translation template",new EventHandler(WriteI18NFileItem_Click)),
+                    new MenuItem("-"),
+                    this.proxyItem = CreateMenuItem("Forward Proxy...", new EventHandler(this.proxyItem_Click)),
+                    this.onlineConfigItem = CreateMenuItem("Online Config...", new EventHandler(this.OnlineConfig_Click)),
+                    this.ShareOverLANItem = CreateMenuItem("Allow other Devices to connect", new EventHandler(this.ShareOverLANItem_Click)),
+                    this.hotKeyItem = CreateMenuItem("Edit Hotkeys...", new EventHandler(this.hotKeyItem_Click)),
+                    this.ProtocolHandlerItem = CreateMenuItem("Associate ss:// Links", new EventHandler(this.ProtocolHandlerItem_Click)),
+                    new MenuItem("-"),
+                    CreateMenuGroup("PAC settings", new MenuItem[] {
+                        this.localPACItem = CreateMenuItem("Local PAC", new EventHandler(this.LocalPACItem_Click)),
+                        this.onlinePACItem = CreateMenuItem("Online PAC", new EventHandler(this.OnlinePACItem_Click)),
+                        new MenuItem("-"),
+                        this.editLocalPACItem = CreateMenuItem("Edit Local PAC File...", new EventHandler(this.EditPACFileItem_Click)),
+                        this.updateFromGeositeItem = CreateMenuItem("Update Local PAC from Geosite", new EventHandler(this.UpdatePACFromGeositeItem_Click)),
+                        this.editGFWUserRuleItem = CreateMenuItem("Edit User Rule for Geosite...", new EventHandler(this.EditUserRuleFileForGeositeItem_Click)),
+                        this.secureLocalPacUrlToggleItem = CreateMenuItem("Secure Local PAC", new EventHandler(this.SecureLocalPacUrlToggleItem_Click)),
+                        this.regenerateLocalPacOnUpdateItem = CreateMenuItem("Regenerate local PAC on version update", new EventHandler(this.RegenerateLocalPacOnUpdateItem_Click)),
+                        CreateMenuItem("Copy Local PAC URL", new EventHandler(this.CopyLocalPacUrlItem_Click)),
+                        this.editOnlinePACItem = CreateMenuItem("Edit Online PAC URL...", new EventHandler(this.UpdateOnlinePACURLItem_Click)),
+                    }),
+                    new MenuItem("-"),
                     CreateMenuGroup("Updates...", new MenuItem[] {
                         CreateMenuItem("Check for Updates...", new EventHandler(this.checkUpdatesItem_Click)),
                         new MenuItem("-"),
                         this.autoCheckUpdatesToggleItem = CreateMenuItem("Check for Updates at Startup", new EventHandler(this.autoCheckUpdatesToggleItem_Click)),
                         this.checkPreReleaseToggleItem = CreateMenuItem("Check Pre-release Version", new EventHandler(this.checkPreReleaseToggleItem_Click)),
                     }),
+                    this.WriteI18NFileItem = CreateMenuItem("Write translation template",new EventHandler(WriteI18NFileItem_Click)),
                     CreateMenuItem("About...", new EventHandler(this.AboutItem_Click)),
                 }),
                 new MenuItem("-"),
@@ -769,38 +778,57 @@ namespace Shadowsocks.View
             serverSharingWindow = null;
         }
 
-        private void ScanQRCodeItem_Click(object sender, EventArgs e)
+        private void ImportConfigurationItem_Click(object sender, EventArgs e)
         {
-            var result = Utils.ScanQRCodeFromScreen();
-            if (result != null)
+            // 1) буфер обмена: молча, без подтверждения
+            string clipboard = null;
+            try
             {
-                if (result.ToLowerInvariant().StartsWith("http://") || result.ToLowerInvariant().StartsWith("https://"))
+                if (Clipboard.ContainsText(TextDataFormat.UnicodeText))
                 {
-                    _urlToOpen = result;
-                    openURLFromQRCode();
+                    clipboard = Clipboard.GetText(TextDataFormat.UnicodeText)?.Trim();
                 }
-                else if (controller.AddServerBySSURL(result))
-                {
-                    ShowConfigForm();
-                }
-                else
-                {
-                    MessageBox.Show(I18N.GetString("Invalid QR Code content: {0}", result));
-                }
+            }
+            catch (Exception ex)
+            {
+                logger.LogUsefulException(ex);
+            }
+
+            if (!string.IsNullOrEmpty(clipboard)
+                && clipboard.IndexOf("ss://", StringComparison.OrdinalIgnoreCase) >= 0
+                && controller.AddServerBySSURL(clipboard))
+            {
+                ShowImportSucceeded(I18N.GetString("Configuration imported from clipboard"));
                 return;
             }
-            else
-                MessageBox.Show(I18N.GetString("No QRCode found. Try to zoom in or move it to the center of the screen."));
-        }
 
-        private void ImportURLItem_Click(object sender, EventArgs e)
-        {
-            if (controller.AskAddServerBySSURL(Clipboard.GetText(TextDataFormat.Text)))
+            // 2) QR-код с экрана
+            string qrContent = Utils.ScanQRCodeFromScreen();
+            if (!string.IsNullOrEmpty(qrContent))
             {
-                ShowConfigForm();
+                if (qrContent.StartsWith("http://", StringComparison.OrdinalIgnoreCase)
+                    || qrContent.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
+                {
+                    _urlToOpen = qrContent;
+                    openURLFromQRCode();
+                    return;
+                }
+                if (controller.AddServerBySSURL(qrContent))
+                {
+                    ShowImportSucceeded(I18N.GetString("Configuration imported from QR code"));
+                    return;
+                }
             }
+
+            ShowBalloonTip(I18N.GetString("Import failed"),
+                I18N.GetString("No configuration found in QR code or clipboard"),
+                ToolTipIcon.Warning, 5000);
         }
 
+        private void ShowImportSucceeded(string message)
+        {
+            ShowBalloonTip(I18N.GetString("SS-Client"), message, ToolTipIcon.Info, 3000);
+        }
         #endregion
 
         #region PAC
@@ -915,7 +943,7 @@ namespace Shadowsocks.View
             string result = e.Success
                 ? I18N.GetString("PAC updated")
                 : I18N.GetString("No updates found. Please report to Geosite if you have problems with it.");
-            ShowBalloonTip(I18N.GetString("Shadowsocks"), result, ToolTipIcon.Info, 1000);
+            ShowBalloonTip(I18N.GetString("SS-Client"), result, ToolTipIcon.Info, 1000);
         }
 
         #endregion
@@ -962,7 +990,7 @@ namespace Shadowsocks.View
         {
             if (!_isStartupCheck && updateChecker.NewReleaseZipFilename == null)
             {
-                ShowBalloonTip(I18N.GetString("Shadowsocks"), I18N.GetString("No update is available"), ToolTipIcon.Info, 5000);
+                ShowBalloonTip(I18N.GetString("SS-Client"), I18N.GetString("No update is available"), ToolTipIcon.Info, 5000);
             }
             _isStartupCheck = false;
         }

@@ -332,16 +332,12 @@
     <Compile Include="Views\ServerSharingView.xaml.cs">
       <DependentUpon>ServerSharingView.xaml</DependentUpon>
     </Compile>
-    <EmbeddedResource Include="Localization\Strings.fr.resx" />
-    <EmbeddedResource Include="Localization\Strings.ja.resx" />
-    <EmbeddedResource Include="Localization\Strings.ko.resx" />
     <EmbeddedResource Include="Localization\Strings.resx">
       <Generator>ResXFileCodeGenerator</Generator>
       <LastGenOutput>Strings.Designer.cs</LastGenOutput>
     </EmbeddedResource>
     <EmbeddedResource Include="Localization\Strings.ru.resx" />
     <EmbeddedResource Include="Localization\Strings.zh-Hans.resx" />
-    <EmbeddedResource Include="Localization\Strings.zh-Hant.resx" />
     <EmbeddedResource Include="View\ConfigForm.resx">
       <DependentUpon>ConfigForm.cs</DependentUpon>
       <SubType>Designer</SubType>

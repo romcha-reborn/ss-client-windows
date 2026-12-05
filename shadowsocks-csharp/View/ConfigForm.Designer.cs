@@ -31,7 +31,8 @@
             this.components = new System.ComponentModel.Container();
             this.tableLayoutPanel1 = new System.Windows.Forms.TableLayoutPanel();
             this.PluginOptionsLabel = new System.Windows.Forms.Label();
-            this.PluginTextBox = new System.Windows.Forms.TextBox();
+            this.PluginComboBox = new System.Windows.Forms.ComboBox();
+            this.pluginPanel = new System.Windows.Forms.Panel();
             this.RemarksTextBox = new System.Windows.Forms.TextBox();
             this.IPLabel = new System.Windows.Forms.Label();
             this.ServerPortLabel = new System.Windows.Forms.Label();
@@ -71,6 +72,7 @@
             this.tableLayoutPanel1.SuspendLayout();
             this.ServerGroupBox.SuspendLayout();
             this.tableLayoutPanel7.SuspendLayout();
+            this.pluginPanel.SuspendLayout();
             this.SuspendLayout();
             // 
             // tableLayoutPanel1
@@ -81,7 +83,7 @@
             this.tableLayoutPanel1.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle());
             this.tableLayoutPanel1.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 100F));
             this.tableLayoutPanel1.Controls.Add(this.PluginOptionsLabel, 0, 6);
-            this.tableLayoutPanel1.Controls.Add(this.PluginTextBox, 1, 5);
+            this.tableLayoutPanel1.Controls.Add(this.pluginPanel, 1, 5);
             this.tableLayoutPanel1.Controls.Add(this.RemarksTextBox, 1, 10);
             this.tableLayoutPanel1.Controls.Add(this.IPLabel, 0, 0);
             this.tableLayoutPanel1.Controls.Add(this.ServerPortLabel, 0, 1);
@@ -137,15 +139,25 @@
             this.PluginOptionsLabel.Text = "Plugin Options";
             this.toolTip1.SetToolTip(this.PluginOptionsLabel, "Environment variables for plugin program");
             // 
-            // PluginTextBox
+            // pluginPanel
             // 
-            this.PluginTextBox.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.PluginTextBox.Location = new System.Drawing.Point(150, 163);
-            this.PluginTextBox.MaxLength = 256;
-            this.PluginTextBox.Name = "PluginTextBox";
-            this.PluginTextBox.Size = new System.Drawing.Size(205, 25);
-            this.PluginTextBox.TabIndex = 5;
-            this.PluginTextBox.WordWrap = false;
+            this.pluginPanel.Controls.Add(this.PluginComboBox);
+            this.pluginPanel.Anchor = ((System.Windows.Forms.AnchorStyles)(((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left) 
+            | System.Windows.Forms.AnchorStyles.Right)));
+            this.pluginPanel.Margin = new System.Windows.Forms.Padding(4, 3, 4, 3);
+            this.pluginPanel.MinimumSize = new System.Drawing.Size(0, 25);
+            this.pluginPanel.Name = "pluginPanel";
+            this.pluginPanel.Size = new System.Drawing.Size(205, 25);
+            this.pluginPanel.TabIndex = 5;
+            // 
+            // PluginComboBox
+            // 
+            this.PluginComboBox.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.PluginComboBox.Location = new System.Drawing.Point(0, 0);
+            this.PluginComboBox.MaxLength = 256;
+            this.PluginComboBox.Name = "PluginComboBox";
+            this.PluginComboBox.Size = new System.Drawing.Size(205, 25);
+            this.PluginComboBox.TabIndex = 5;
             // 
             // RemarksTextBox
             // 
@@ -595,6 +607,7 @@
             this.FormClosed += new System.Windows.Forms.FormClosedEventHandler(this.ConfigForm_FormClosed);
             this.Shown += new System.EventHandler(this.ConfigForm_Shown);
             this.KeyDown += new System.Windows.Forms.KeyEventHandler(this.ConfigForm_KeyDown);
+            this.pluginPanel.ResumeLayout(false);
             this.tableLayoutPanel1.ResumeLayout(false);
             this.tableLayoutPanel1.PerformLayout();
             this.ServerGroupBox.ResumeLayout(false);
@@ -634,7 +647,8 @@
         private System.Windows.Forms.Label TimeoutLabel;
         private System.Windows.Forms.TextBox TimeoutTextBox;
         private System.Windows.Forms.Label PluginOptionsLabel;
-        private System.Windows.Forms.TextBox PluginTextBox;
+        private System.Windows.Forms.ComboBox PluginComboBox;
+        private System.Windows.Forms.Panel pluginPanel;
         private System.Windows.Forms.Label PluginLabel;
         private System.Windows.Forms.TextBox PluginOptionsTextBox;
         private System.Windows.Forms.CheckBox ShowPasswdCheckBox;

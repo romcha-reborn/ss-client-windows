@@ -6,12 +6,12 @@ using System.Runtime.InteropServices;
 // 有关程序集的常规信息通过下列属性集
 // 控制。更改这些属性值可修改
 // 与程序集关联的信息。
-[assembly: AssemblyTitle("Shadowsocks")]
-[assembly: AssemblyDescription("")]
+[assembly: AssemblyTitle("SS-Client")]
+[assembly: AssemblyDescription("Shadowsocks client with Cloak (SIP003) support")]
 [assembly: AssemblyConfiguration("")]
 [assembly: AssemblyCompany("")]
-[assembly: AssemblyProduct("Shadowsocks")]
-[assembly: AssemblyCopyright("clowwindy & community 2020")]
+[assembly: AssemblyProduct("SS-Client")]
+[assembly: AssemblyCopyright("clowwindy & community 2020; SS-Client fork 2026")]
 [assembly: AssemblyTrademark("")]
 [assembly: AssemblyCulture("")]
 
