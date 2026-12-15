@@ -606,6 +606,8 @@ namespace Shadowsocks.View
 
         private void ConfigForm_Shown(object sender, EventArgs e)
         {
+            // до создания окна ComboBox не сохраняет текст, заданный при загрузке, — обновляем после показа
+            RefreshPluginText();
             IPTextBox.Focus();
         }
 
@@ -649,25 +651,57 @@ namespace Shadowsocks.View
         /// <summary>Показывает в поле текущее значение плагина и подсвечивает подходящий пресет.</summary>
         private void SetPluginValue(string plugin)
         {
-            _pluginValue = plugin ?? string.Empty;
-            _pluginComboUpdating = true;
-            PluginComboBox.SelectedIndex = DetectPluginPreset(_pluginValue);
-            // пустое значение показываем как пункт «Нет», иначе поле выглядит незаполненным
-            PluginComboBox.Text = string.IsNullOrEmpty(_pluginValue)
-                ? I18N.GetString("None")
-                : _pluginValue;
-            _pluginComboUpdating = false;
+            _pluginValue = NormalizePluginValue(plugin);
+            RefreshPluginText();
         }
 
-        /// <summary>Текст из поля обратно в значение плагина: пункт «Нет» — это пустая строка.</summary>
-        private string GetPluginValue()
+        /// <summary>
+        /// Приводит значение к виду, пригодному для запуска: пустая строка — «Нет»,
+        /// подпись пресета из списка («Cloak (ck-client.exe)») — имя файла.
+        /// </summary>
+        private static string NormalizePluginValue(string plugin)
         {
-            string text = PluginComboBox.Text;
-            if (string.Equals(text, I18N.GetString("None"), StringComparison.Ordinal))
+            plugin = plugin ?? string.Empty;
+            if (plugin.Length == 0)
             {
                 return string.Empty;
             }
-            return text;
+            int preset = DetectPluginPreset(plugin);
+            if (preset > PluginPresetNone && preset < PluginPresetCustom &&
+                plugin.IndexOf('\\') < 0 && plugin.IndexOf('/') < 0 &&
+                !plugin.EndsWith(".exe", StringComparison.OrdinalIgnoreCase))
+            {
+                // в старых конфигах могла сохраниться подпись пункта списка вместо имени файла
+                return PluginPresetFiles[preset];
+            }
+            return plugin;
+        }
+
+        /// <summary>
+        /// Переносит _pluginValue в поле. ComboBox при смене SelectedIndex сам подставляет
+        /// текст пункта, поэтому текст ставим после и только когда окно уже создано.
+        /// </summary>
+        private void RefreshPluginText()
+        {
+            _pluginComboUpdating = true;
+            try
+            {
+                PluginComboBox.SelectedIndex = DetectPluginPreset(_pluginValue);
+                // пустое значение показываем как пункт «Нет», иначе поле выглядит незаполненным
+                PluginComboBox.Text = string.IsNullOrEmpty(_pluginValue)
+                    ? I18N.GetString("None")
+                    : _pluginValue;
+            }
+            finally
+            {
+                _pluginComboUpdating = false;
+            }
+        }
+
+        /// <summary>Значение плагина для сохранения: _pluginValue, а не текст ComboBox с подписью пункта.</summary>
+        private string GetPluginValue()
+        {
+            return NormalizePluginValue(_pluginValue);
         }
 
         private static int DetectPluginPreset(string plugin)
@@ -698,7 +732,15 @@ namespace Shadowsocks.View
             {
                 return;
             }
-            _pluginValue = PluginComboBox.Text;
+            string text = PluginComboBox.Text;
+            // подпись выбранного пункта списка (например, «Cloak (ck-client.exe)») — не значение плагина
+            if (PluginComboBox.SelectedIndex >= 0 &&
+                PluginComboBox.SelectedIndex < PluginComboBox.Items.Count &&
+                string.Equals(text, PluginComboBox.Items[PluginComboBox.SelectedIndex].ToString(), StringComparison.Ordinal))
+            {
+                return;
+            }
+            _pluginValue = text;
             ConfigValueChanged(sender, e);
         }
 
@@ -724,6 +766,13 @@ namespace Shadowsocks.View
                     // известный плагин: предлагаем файл с ожидаемым именем, при отмене оставляем это имя
                     SetPluginValue(PickPluginFile(PluginPresetFiles[PluginComboBox.SelectedIndex]));
                     break;
+            }
+
+            // ComboBox после обработчика может вернуть текст выбранного пункта —
+            // показываем значение плагина ещё раз, когда выбор обработан до конца
+            if (IsHandleCreated && !IsDisposed)
+            {
+                BeginInvoke((Action)RefreshPluginText);
             }
         }
 

@@ -25,7 +25,7 @@ Local PAC,Локальный PAC,使用本地 PAC
 Online PAC,Удаленный PAC,使用在线 PAC
 Edit Local PAC File...,Редактировать локальный PAC…,编辑本地 PAC 文件...
 Update Local PAC from Geosite,Обновить локальный PAC из Geosite,从 Geosite 更新本地 PAC
-Edit User Rule for Geosite...,Редактировать свои правила для Geosite,编辑 Geosite 的用户规则...
+Edit My Rules...,Редактировать свои правила,编辑用户规则...
 Secure Local PAC,Безопасный URL локального PAC,保护本地 PAC
 Regenerate local PAC on version update,,版本更新后重新生成本地 PAC
 Copy Local PAC URL,Копировать URL локального PAC,复制本地 PAC 网址
@@ -36,19 +36,18 @@ Import Configuration (QR / Clipboard),Импорт конфигурации (QR 
 Availability Statistics,Статистика доступности,统计可用性
 Show Logs...,Показать журнал…,显示日志...
 Verbose Logging,Подробный журнал,详细记录日志
-Updates...,Обновления…,更新...
-Check for Updates...,Проверить обновления…,检查更新
-Check for Updates at Startup,Проверять при запуске,启动时检查更新
-Check Pre-release Version,Проверять предрелизные версии,检查测试版更新
 Edit Hotkeys...,Горячие клавиши…,编辑快捷键...
 About...,О программе…,关于...
+About,О программе,关于
+Version:,Версия:,版本：
+Based on:,Основа:,基于：
+Latest version:,Актуальная версия:,最新版本：
 Help and Administration,Помощь и администрирование,帮助与管理
 Quit,Выход,退出
 Edit Servers,Редактирование серверов,编辑服务器
 Load Balance,Балансировка нагрузки,负载均衡
 High Availability,Высокая доступность,高可用
 Show Plugin Output,События плагинов в журнале,显示插件输出
-Write translation template,Создать шаблон для перевода,写入翻译模板
 ,,
 # Config Form,,
 ,,

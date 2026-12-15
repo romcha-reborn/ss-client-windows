@@ -30,7 +30,6 @@ namespace Shadowsocks.View
         private NotifyIcon _notifyIcon;
         private Icon icon, icon_in, icon_out, icon_both, previousIcon;
 
-        private bool _isStartupCheck;
         private string _urlToOpen;
 
         private ContextMenu contextMenu1;
@@ -52,28 +51,26 @@ namespace Shadowsocks.View
         private MenuItem editOnlinePACItem;
         private MenuItem secureLocalPacUrlToggleItem;
         private MenuItem regenerateLocalPacOnUpdateItem;
-        private MenuItem autoCheckUpdatesToggleItem;
-        private MenuItem checkPreReleaseToggleItem;
         private MenuItem proxyItem;
         private MenuItem hotKeyItem;
         private MenuItem VerboseLoggingToggleItem;
         private MenuItem ShowPluginOutputToggleItem;
-        private MenuItem WriteI18NFileItem;
         private MenuItem onlineConfigItem;
 
         private ConfigForm configForm;
         private LogForm logForm;
+        private Form aboutWindow;
 
         private System.Windows.Window serverSharingWindow;
         private System.Windows.Window hotkeysWindow;
         private System.Windows.Window forwardProxyWindow;
         private System.Windows.Window onlineConfigWindow;
 
-        // color definition for icon color transformation
-        private readonly Color colorMaskBlue = Color.FromArgb(255, 25, 125, 191);
-        private readonly Color colorMaskDarkSilver = Color.FromArgb(128, 192, 192, 192);
-        private readonly Color colorMaskLightSilver = Color.FromArgb(192, 192, 192);
-        private readonly Color colorMaskEclipse = Color.FromArgb(192, 64, 64, 64);
+        // заливка иконки в трее: цвета одинаково читаются и на светлой, и на тёмной панели,
+        // поэтому от темы Windows они больше не зависят
+        private readonly Color colorMaskOff = Color.FromArgb(255, 190, 190, 190);     // выключено — светло-серый
+        private readonly Color colorMaskPac = Color.FromArgb(255, 130, 220, 70);      // PAC — ярко-салатовый
+        private readonly Color colorMaskGlobal = Color.FromArgb(255, 30, 155, 255);   // весь трафик — ярко-голубой
 
         public MenuViewController(ShadowsocksController controller)
         {
@@ -84,7 +81,7 @@ namespace Shadowsocks.View
             controller.EnableStatusChanged += controller_EnableStatusChanged;
             controller.ConfigChanged += controller_ConfigChanged;
             controller.PACFileReadyToOpen += controller_FileReadyToOpen;
-            controller.UserRuleFileReadyToOpen += controller_FileReadyToOpen;
+            controller.UserRuleFileReadyToOpen += controller_UserRuleFileReadyToOpen;
             controller.ShareOverLANStatusChanged += controller_ShareOverLANStatusChanged;
             controller.VerboseLoggingStatusChanged += controller_VerboseLoggingStatusChanged;
             controller.ShowPluginOutputChanged += controller_ShowPluginOutputChanged;
@@ -104,20 +101,12 @@ namespace Shadowsocks.View
             controller.TrafficChanged += controller_TrafficChanged;
 
             updateChecker = new UpdateChecker();
-            updateChecker.CheckUpdateCompleted += updateChecker_CheckUpdateCompleted;
 
             LoadCurrentConfiguration();
 
-            Configuration config = controller.GetCurrentConfiguration();
-
-            if (config.firstRun)
+            if (controller.GetCurrentConfiguration().firstRun)
             {
                 ShowConfigForm();
-            }
-            else if (config.autoCheckUpdate)
-            {
-                _isStartupCheck = true;
-                Dispatcher.CurrentDispatcher.Invoke(() => updateChecker.CheckForVersionUpdate(3000));
             }
         }
 
@@ -193,37 +182,8 @@ namespace Shadowsocks.View
 
         private Color SelectColorMask(bool isProxyEnabled, bool isGlobalProxy)
         {
-            Color colorMask = Color.White;
-
-            Utils.WindowsThemeMode currentWindowsThemeMode = Utils.GetWindows10SystemThemeSetting();
-
-            if (isProxyEnabled)
-            {
-                if (isGlobalProxy)  // global
-                {
-                    colorMask = colorMaskBlue;
-                }
-                else  // PAC
-                {
-                    if (currentWindowsThemeMode == Utils.WindowsThemeMode.Light)
-                    {
-                        colorMask = colorMaskEclipse;
-                    }
-                }
-            }
-            else  // disabled
-            {
-                if (currentWindowsThemeMode == Utils.WindowsThemeMode.Light)
-                {
-                    colorMask = colorMaskDarkSilver;
-                }
-                else
-                {
-                    colorMask = colorMaskLightSilver;
-                }
-            }
-
-            return colorMask;
+            if (!isProxyEnabled) return colorMaskOff;
+            return isGlobalProxy ? colorMaskGlobal : colorMaskPac;
         }
 
         private void UpdateIconSet(Color colorMask, Size size,
@@ -296,20 +256,13 @@ namespace Shadowsocks.View
                         new MenuItem("-"),
                         this.editLocalPACItem = CreateMenuItem("Edit Local PAC File...", new EventHandler(this.EditPACFileItem_Click)),
                         this.updateFromGeositeItem = CreateMenuItem("Update Local PAC from Geosite", new EventHandler(this.UpdatePACFromGeositeItem_Click)),
-                        this.editGFWUserRuleItem = CreateMenuItem("Edit User Rule for Geosite...", new EventHandler(this.EditUserRuleFileForGeositeItem_Click)),
+                        this.editGFWUserRuleItem = CreateMenuItem("Edit My Rules...", new EventHandler(this.EditUserRuleFileForGeositeItem_Click)),
                         this.secureLocalPacUrlToggleItem = CreateMenuItem("Secure Local PAC", new EventHandler(this.SecureLocalPacUrlToggleItem_Click)),
                         this.regenerateLocalPacOnUpdateItem = CreateMenuItem("Regenerate local PAC on version update", new EventHandler(this.RegenerateLocalPacOnUpdateItem_Click)),
                         CreateMenuItem("Copy Local PAC URL", new EventHandler(this.CopyLocalPacUrlItem_Click)),
                         this.editOnlinePACItem = CreateMenuItem("Edit Online PAC URL...", new EventHandler(this.UpdateOnlinePACURLItem_Click)),
                     }),
                     new MenuItem("-"),
-                    CreateMenuGroup("Updates...", new MenuItem[] {
-                        CreateMenuItem("Check for Updates...", new EventHandler(this.checkUpdatesItem_Click)),
-                        new MenuItem("-"),
-                        this.autoCheckUpdatesToggleItem = CreateMenuItem("Check for Updates at Startup", new EventHandler(this.autoCheckUpdatesToggleItem_Click)),
-                        this.checkPreReleaseToggleItem = CreateMenuItem("Check Pre-release Version", new EventHandler(this.checkPreReleaseToggleItem_Click)),
-                    }),
-                    this.WriteI18NFileItem = CreateMenuItem("Write translation template",new EventHandler(WriteI18NFileItem_Click)),
                     CreateMenuItem("About...", new EventHandler(this.AboutItem_Click)),
                 }),
                 new MenuItem("-"),
@@ -371,7 +324,6 @@ namespace Shadowsocks.View
             secureLocalPacUrlToggleItem.Checked = config.secureLocalPac;
             regenerateLocalPacOnUpdateItem.Checked = config.regeneratePacOnUpdate;
             UpdatePACItemsEnabledStatus();
-            UpdateUpdateMenu();
         }
 
         #region Forms
@@ -419,7 +371,6 @@ namespace Shadowsocks.View
             var config = controller.GetCurrentConfiguration();
             if (config.firstRun)
             {
-                CheckUpdateForFirstRun();
                 ShowBalloonTip(
                     I18N.GetString("Shadowsocks is here"),
                     I18N.GetString("You can turn on/off Shadowsocks in the context menu"),
@@ -465,15 +416,6 @@ namespace Shadowsocks.View
             {
                 ShowConfigForm();
             }
-        }
-
-        private void CheckUpdateForFirstRun()
-        {
-            Configuration config = controller.GetCurrentConfiguration();
-            if (config.firstRun)
-                return;
-            _isStartupCheck = true;
-            Dispatcher.CurrentDispatcher.Invoke(() => updateChecker.CheckForVersionUpdate(3000));
         }
 
         public void ShowLogForm_HotKey()
@@ -932,6 +874,12 @@ namespace Shadowsocks.View
             Process.Start("explorer.exe", argument);
         }
 
+        void controller_UserRuleFileReadyToOpen(object sender, ShadowsocksController.PathEventArgs e)
+        {
+            // открываем сам файл правил в приложении по умолчанию, а не папку с выделенным файлом
+            Process.Start(new ProcessStartInfo(e.Path) { UseShellExecute = true });
+        }
+
         void controller_UpdatePACFromGeositeError(object sender, System.IO.ErrorEventArgs e)
         {
             ShowBalloonTip(I18N.GetString("Failed to update PAC file"), e.GetException().Message, ToolTipIcon.Error, 5000);
@@ -977,53 +925,104 @@ namespace Shadowsocks.View
             controller.ToggleShowPluginOutput(ShowPluginOutputToggleItem.Checked);
         }
 
-        private void WriteI18NFileItem_Click(object sender, EventArgs e)
-        {
-            File.WriteAllText(I18N.I18N_FILE, Resources.i18n_csv, Encoding.UTF8);
-        }
-
         #endregion
 
-        #region Update
-
-        void updateChecker_CheckUpdateCompleted(object sender, EventArgs e)
-        {
-            if (!_isStartupCheck && updateChecker.NewReleaseZipFilename == null)
-            {
-                ShowBalloonTip(I18N.GetString("SS-Client"), I18N.GetString("No update is available"), ToolTipIcon.Info, 5000);
-            }
-            _isStartupCheck = false;
-        }
-
-        private void UpdateUpdateMenu()
-        {
-            Configuration configuration = controller.GetCurrentConfiguration();
-            autoCheckUpdatesToggleItem.Checked = configuration.autoCheckUpdate;
-            checkPreReleaseToggleItem.Checked = configuration.checkPreRelease;
-        }
-
-        private void autoCheckUpdatesToggleItem_Click(object sender, EventArgs e)
-        {
-            Configuration configuration = controller.GetCurrentConfiguration();
-            controller.ToggleCheckingUpdate(!configuration.autoCheckUpdate);
-            UpdateUpdateMenu();
-        }
-
-        private void checkPreReleaseToggleItem_Click(object sender, EventArgs e)
-        {
-            Configuration configuration = controller.GetCurrentConfiguration();
-            controller.ToggleCheckingPreRelease(!configuration.checkPreRelease);
-            UpdateUpdateMenu();
-        }
-
-        private async void checkUpdatesItem_Click(object sender, EventArgs e)
-        {
-            await updateChecker.CheckForVersionUpdate();
-        }
+        #region About
 
         private void AboutItem_Click(object sender, EventArgs e)
         {
-            Process.Start("https://github.com/shadowsocks/shadowsocks-windows");
+            ShowAboutWindow();
+        }
+
+        /// <summary>
+        /// Информационное окно: название, версия и две ссылки — на основу и на актуальные сборки.
+        /// </summary>
+        private void ShowAboutWindow()
+        {
+            if (aboutWindow != null)
+            {
+                aboutWindow.Activate();
+                return;
+            }
+
+            var layout = new TableLayoutPanel
+            {
+                ColumnCount = 1,
+                Dock = DockStyle.Fill,
+                AutoSize = true,
+                AutoSizeMode = AutoSizeMode.GrowAndShrink,
+                Padding = new Padding(18, 16, 18, 14),
+            };
+            layout.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+
+            layout.Controls.Add(new Label
+            {
+                Text = I18N.GetString("SS-Client"),
+                AutoSize = true,
+                Font = new Font(SystemFonts.MessageBoxFont.FontFamily, 14F, FontStyle.Bold),
+                Margin = new Padding(0, 0, 0, 6),
+            });
+            layout.Controls.Add(new Label
+            {
+                Text = I18N.GetString("Version:") + " " + UpdateChecker.Version,
+                AutoSize = true,
+                Margin = new Padding(0, 0, 0, 12),
+            });
+            layout.Controls.Add(CreateAboutLink(I18N.GetString("Based on:"), "https://github.com/shadowsocks"));
+            layout.Controls.Add(CreateAboutLink(I18N.GetString("Latest version:"), "https://github.com/romcha-reborn/ss-client-windows"));
+
+            var closeButton = new Button
+            {
+                Text = "OK",
+                AutoSize = true,
+                MinimumSize = new Size(88, 0),
+                Anchor = AnchorStyles.Right,
+                Margin = new Padding(0),
+            };
+            var buttonRow = new FlowLayoutPanel
+            {
+                FlowDirection = FlowDirection.RightToLeft,
+                Dock = DockStyle.Fill,
+                AutoSize = true,
+                AutoSizeMode = AutoSizeMode.GrowAndShrink,
+                Margin = new Padding(0, 14, 0, 0),
+            };
+            buttonRow.Controls.Add(closeButton);
+            layout.Controls.Add(buttonRow);
+
+            aboutWindow = new Form
+            {
+                Text = I18N.GetString("About"),
+                FormBorderStyle = FormBorderStyle.FixedDialog,
+                MinimizeBox = false,
+                MaximizeBox = false,
+                ShowIcon = false,
+                ShowInTaskbar = false,
+                StartPosition = FormStartPosition.CenterScreen,
+                AutoSize = true,
+                AutoSizeMode = AutoSizeMode.GrowAndShrink,
+                AutoScaleMode = AutoScaleMode.Font,
+            };
+            aboutWindow.AcceptButton = closeButton;
+            aboutWindow.CancelButton = closeButton;
+            closeButton.Click += (s, args) => aboutWindow.Close();
+            aboutWindow.Controls.Add(layout);
+            aboutWindow.FormClosed += (s, args) => aboutWindow = null;
+            aboutWindow.Show();
+            aboutWindow.Activate();
+        }
+
+        private static Control CreateAboutLink(string caption, string url)
+        {
+            var link = new LinkLabel
+            {
+                Text = caption + " " + url,
+                AutoSize = true,
+                MaximumSize = new Size(520, 0),
+                Margin = new Padding(0, 0, 0, 5),
+            };
+            link.LinkClicked += (s, e) => Process.Start(new ProcessStartInfo(url) { UseShellExecute = true });
+            return link;
         }
 
         #endregion

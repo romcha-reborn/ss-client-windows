@@ -154,7 +154,7 @@
             // 
             this.PluginComboBox.Dock = System.Windows.Forms.DockStyle.Fill;
             this.PluginComboBox.Location = new System.Drawing.Point(0, 0);
-            this.PluginComboBox.MaxLength = 256;
+            this.PluginComboBox.MaxLength = 1024;
             this.PluginComboBox.Name = "PluginComboBox";
             this.PluginComboBox.Size = new System.Drawing.Size(205, 25);
             this.PluginComboBox.TabIndex = 5;
